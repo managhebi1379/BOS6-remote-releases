@@ -19,9 +19,5 @@ jobs:
             -F "document=@apk.bin;filename=BOS7-v1.75260-arm64.apk;type=application/vnd.android.package-archive" \
             "https://api.telegram.org/bot${TG_TOKEN}/sendDocument")
           echo "HTTP $code"
-          python3 - <<'PY'
-import json, sys
-d = json.load(open('resp.json'))
-print('ok', d.get('ok'), 'msgid', (d.get('result') or {}).get('message_id'), 'err', d.get('description'))
-sys.exit(0 if d.get('ok') else 1)
-PY
+          cat resp.json
+          grep -q '"ok":true' resp.json
