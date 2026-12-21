@@ -1,6 +1,6 @@
 name: tg-upload
-on:
-  workflow_dispatch:
+"on":
+  workflow_dispatch: {}
 jobs:
   send-apk:
     runs-on: ubuntu-latest
