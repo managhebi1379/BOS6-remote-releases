@@ -1,0 +1,45 @@
+name: tg-release
+on:
+  workflow_dispatch:
+    inputs:
+      ver:
+        description: version
+        required: true
+        default: '1.75264'
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send Telegram message and files
+        env:
+          TG_TOKEN: ${{ secrets.TG_TOKEN }}
+          VER: ${{ inputs.ver }}
+        run: |
+          python3 - <<'PY'
+          import os, requests
+          tok = os.environ['TG_TOKEN']
+          ver = os.environ['VER']
+          ch = '-1005808206887'
+          base = f'https://api.telegram.org/bot{tok}'
+          msg = (
+              f"🔹 BOS6 / BOS7 — نسخه {ver}\n\n"
+              "تغییرات این نسخه (اپ ویندوز + چارت گوشی):\n"
+              "• خط نارنجی: در مسیر بین دو پیوت، اولین سه‌کندل پیاپی هم‌جهت (سل: ۳ قرمز / بای: ۳ سبز) با شرط ارتفاع کندل وسط (۰٫۵×ATR14 و مساوی هم قبول) پیدا و کندل دوم با بج نارنجی ۲ مشخص می‌شود؛ سطح نارنجی از close آن تا کندل سیگنال کشیده می‌شود.\n"
+              "• گپ صورتی: اگر همان سه‌کندل شرایط گپ سه‌کندلی را داشته باشد، کادر و خط سطح صورتی همان گپ هم رسم می‌شود؛ بقیه گپ‌ها رسم نمی‌شوند.\n"
+              "• تک‌کندل زرد و برچسب BUY/SELL مثل قبل؛ خط بنفش و خط آبی حذف شده‌اند.\n"
+              f"• ویندوز و اپ گوشی هر دو نسخه {ver} هستند."
+          )
+          r = requests.post(base + '/sendMessage', data={'chat_id': ch, 'text': msg}, timeout=60)
+          print('MSG', r.status_code, r.text[:200], flush=True)
+          r.raise_for_status()
+          raw = f'https://raw.githubusercontent.com/managhebi1379/BOS6-remote-releases/main/files/{ver}/'
+          items = [
+              (f'BOS6-Windows-source-v{ver}.zip', f'سورس اپ ویندوز — نسخه {ver}'),
+              (f'BOS7-Viewer-source-v{ver}.zip', f'سورس اپ گوشی BOS7 — نسخه {ver}'),
+              (f'BOS7-v{ver}-arm64.apk', f'APK اپ گوشی BOS7 — نسخه {ver} (arm64)'),
+          ]
+          for name, cap in items:
+              r = requests.post(base + '/sendDocument', data={'chat_id': ch, 'caption': cap, 'document': raw + name}, timeout=240)
+              print(name, r.status_code, r.text[:180], flush=True)
+              r.raise_for_status()
+          PY
