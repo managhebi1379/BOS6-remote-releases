@@ -1,0 +1,28 @@
+name: tg-html
+on: workflow_dispatch
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Send HTML report to Telegram
+        env:
+          TG_TOKEN: ${{ secrets.TG_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import os, requests
+          tok = os.environ['TG_TOKEN']
+          ch = '-1005808206887'
+          path = 'reports/BOS6-forex-signals-2month-v1.75261.html'
+          name = os.path.basename(path)
+          data = open(path, 'rb').read()
+          print('bytes', len(data), flush=True)
+          r = requests.post(
+              f'https://api.telegram.org/bot{tok}/sendDocument',
+              data={'chat_id': ch, 'caption': 'گزارش HTML سیگنال‌های فارکس دو ماه — نسخه 1.75261 (تصاویر در پوشه BOS6-shots-signals-1.75261/forex)'},
+              files={'document': (name, data, 'text/html')},
+              timeout=300,
+          )
+          print('HTML', r.status_code, r.text[:240], flush=True)
+          r.raise_for_status()
+          PY
