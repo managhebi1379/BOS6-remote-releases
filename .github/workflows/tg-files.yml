@@ -1,0 +1,51 @@
+name: tg-files
+on:
+  workflow_dispatch:
+    inputs:
+      ver:
+        description: version
+        required: true
+        default: '1.75289'
+      files:
+        description: 'optional comma separated file names (blank = all)'
+        required: false
+        default: ''
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send release files to Telegram
+        env:
+          TG_TOKEN: ${{ secrets.TG_TOKEN }}
+          VER: ${{ inputs.ver }}
+          FILES: ${{ inputs.files }}
+        run: |
+          python3 - <<'PY'
+          import os, requests, time
+          tok = os.environ['TG_TOKEN']
+          ver = os.environ['VER']
+          ch = '-1005808206887'
+          base = f'https://api.telegram.org/bot{tok}'
+          raw = f'https://raw.githubusercontent.com/managhebi1379/BOS6-remote-releases/main/files/{ver}/'
+          items = [
+              (f'BOS6-Windows-source-v{ver}.zip', f'سورس ویندوز v{ver}', 'application/zip'),
+              (f'BOS7-Viewer-source-v{ver}.zip', f'سورس ویوئر BOS7 v{ver}', 'application/zip'),
+              (f'BOS6-Windows-App-v{ver}.zip', f'اپ ویندوز BOS6 v{ver} (فایل زیپ)', 'application/zip'),
+              (f'BOS7-v{ver}.apk', f'APK یونیورسال ویوئر BOS7 v{ver}', 'application/vnd.android.package-archive'),
+              (f'BOS7-v{ver}-arm64.apk', f'APK arm64 ویوئر BOS7 v{ver}', 'application/vnd.android.package-archive'),
+          ]
+          only = [x.strip() for x in os.environ.get('FILES', '').split(',') if x.strip()]
+          if only:
+              items = [it for it in items if it[0] in only]
+          for name, cap, mime in items:
+              r = requests.get(raw + name, timeout=180)
+              print('download', name, r.status_code, len(r.content), flush=True)
+              r.raise_for_status()
+              r = requests.post(base + '/sendDocument',
+                                data={'chat_id': ch, 'caption': cap},
+                                files={'document': (name, r.content, mime)},
+                                timeout=300)
+              print('send', name, r.status_code, r.text[:220], flush=True)
+              r.raise_for_status()
+              time.sleep(2)
+          PY
