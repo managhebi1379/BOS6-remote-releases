@@ -5,7 +5,7 @@ on:
       ver:
         description: version
         required: true
-        default: '1.75289'
+        default: '1.75290'
       files:
         description: 'optional comma separated file names (blank = all)'
         required: false
@@ -37,15 +37,37 @@ jobs:
           only = [x.strip() for x in os.environ.get('FILES', '').split(',') if x.strip()]
           if only:
               items = [it for it in items if it[0] in only]
+
+          def fetch(name):
+              for a in range(1, 8):
+                  try:
+                      r = requests.get(raw + name, timeout=180)
+                      print('download', name, a, r.status_code, len(r.content), flush=True)
+                      if r.status_code == 200 and len(r.content) > 0:
+                          return r.content
+                  except Exception as e:
+                      print('download err', name, a, type(e).__name__, str(e)[:120], flush=True)
+                  time.sleep(5 * a)
+              raise RuntimeError('download failed ' + name)
+
+          def send(name, cap, mime, data):
+              for a in range(1, 8):
+                  try:
+                      r = requests.post(base + '/sendDocument',
+                                        data={'chat_id': ch, 'caption': cap},
+                                        files={'document': (name, data, mime)},
+                                        timeout=(20, 300))
+                      print('send', name, a, r.status_code, r.text[:200], flush=True)
+                      if r.status_code == 200 and '"ok":true' in r.text:
+                          return
+                  except Exception as e:
+                      print('send err', name, a, type(e).__name__, str(e)[:120], flush=True)
+                  time.sleep(6 * a)
+              raise RuntimeError('send failed ' + name)
+
           for name, cap, mime in items:
-              r = requests.get(raw + name, timeout=180)
-              print('download', name, r.status_code, len(r.content), flush=True)
-              r.raise_for_status()
-              r = requests.post(base + '/sendDocument',
-                                data={'chat_id': ch, 'caption': cap},
-                                files={'document': (name, r.content, mime)},
-                                timeout=300)
-              print('send', name, r.status_code, r.text[:220], flush=True)
-              r.raise_for_status()
-              time.sleep(2)
+              data = fetch(name)
+              send(name, cap, mime, data)
+              time.sleep(3)
+          print('all-sent', flush=True)
           PY
