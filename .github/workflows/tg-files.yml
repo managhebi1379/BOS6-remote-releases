@@ -5,7 +5,7 @@ on:
       ver:
         description: version
         required: true
-        default: '1.75291'
+        default: '1.75292'
       files:
         description: 'optional comma separated file names (blank = all)'
         required: false
